@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>АФРИКА — Жизнь в Саванне</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#1a0800;overflow:hidden;font-family:'Courier New',monospace;color:#fff;}
+#c{position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1;}
+#mc{display:block;}
+/* START */
+#start{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;}
+#start h1{font-size:2.8rem;color:#f4a022;text-shadow:0 0 30px #f4a022;letter-spacing:.3em;margin-bottom:.4rem;}
+#start .sub{font-size:.7rem;color:#f4a02255;letter-spacing:.3em;margin-bottom:2rem;}
+#start .desc{font-size:.62rem;color:#bbb;max-width:420px;text-align:center;line-height:2.3;margin-bottom:2rem;}
+#start .desc b{color:#f4a022;} #start .desc span{color:#44ff88;}
+#start .btn{background:transparent;border:2px solid #f4a022;color:#f4a022;font-family:'Courier New',monospace;font-size:.8rem;letter-spacing:.2em;padding:13px 44px;cursor:pointer;}
+#start .btn:hover{background:#f4a022;color:#000;}
+#start .keys{font-size:.48rem;color:#555;margin-top:1.4rem;line-height:2.5;text-align:center;letter-spacing:.08em;}
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;padding:12px 16px;display:none;justify-content:space-between;pointer-events:none;z-index:10;}
+.panel{background:rgba(0,0,0,.62);border:1px solid #f4a02233;padding:9px 14px;}
+.lbl{font-size:.36rem;color:#f4a02277;letter-spacing:.12em;margin-bottom:3px;}
+.bar{width:130px;height:6px;background:#111;border:1px solid #2a2a2a;overflow:hidden;margin-bottom:5px;}
+.bf{height:100%;transition:width .25s;}
+.val{font-size:.55rem;}
+/* Crosshair */
+#ch{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:16px;height:16px;pointer-events:none;z-index:10;display:none;}
+#ch::before,#ch::after{content:'';position:absolute;background:#ffffff99;}
+#ch::before{top:50%;left:0;right:0;height:1px;transform:translateY(-50%);}
+#ch::after{left:50%;top:0;bottom:0;width:1px;transform:translateX(-50%);}
+/* OBJ */
+#obj{position:fixed;top:12px;left:50%;transform:translateX(-50%);font-size:.48rem;color:#e8c970;letter-spacing:.1em;background:rgba(0,0,0,.6);padding:5px 16px;border:1px solid #e8c97033;pointer-events:none;z-index:10;display:none;}
+/* MSG */
+#msg{position:fixed;bottom:55px;left:50%;transform:translateX(-50%);font-size:.62rem;color:#f4a022;letter-spacing:.12em;background:rgba(0,0,0,.75);padding:7px 20px;border:1px solid #f4a02244;opacity:0;transition:opacity .4s;pointer-events:none;z-index:10;white-space:nowrap;}
+#msg.show{opacity:1;}
+/* MINIMAP */
+#mm{position:fixed;bottom:14px;right:14px;display:none;z-index:10;}
+/* SCREENS */
+.screen{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:200;}
+.screen h2{font-size:2rem;letter-spacing:.3em;margin-bottom:1rem;text-shadow:0 0 20px currentColor;}
+.screen p{font-size:.68rem;color:#aaa;letter-spacing:.12em;margin-bottom:.4rem;}
+.screen .btn{background:transparent;font-family:'Courier New',monospace;font-size:.75rem;letter-spacing:.2em;padding:11px 34px;cursor:pointer;margin-top:1.5rem;}
+#dead h2{color:#ff4444;}#dead .btn{color:#f4a022;border:2px solid #f4a022;}
+#dead .btn:hover{background:#f4a022;color:#000;}
+#win h2{color:#44ff88;}#win .btn{color:#44ff88;border:2px solid #44ff88;}
+#win .btn:hover{background:#44ff88;color:#000;}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<div id="start">
+  <h1>АФРИКА</h1>
+  <div class="sub">ЖИЗНЬ В САВАННЕ</div>
+  <div class="desc">
+    Вы живёте в африканской саванне.<br>
+    Следите за <b>жаждой</b> и <b>голодом</b>.<br>
+    <b>Водоёмы</b> (синие на карте) восполняют жажду.<br>
+    Подойдите к животному и нажмите <b>E</b> чтобы охотиться.<br>
+    Ночью <b style="color:#ff4444">львы</b> опаснее. <span>Выживите 3 дня!</span>
+  </div>
+  <button class="btn" id="startBtn">► НАЧАТЬ</button>
+  <div class="keys">WASD / СТРЕЛКИ — движение &nbsp;|&nbsp; МЫШЬ — обзор &nbsp;|&nbsp; SHIFT — бег &nbsp;|&nbsp; E — охота</div>
+</div>
+
+<div id="hud">
+  <div class="panel">
+    <div class="lbl">ЗДОРОВЬЕ</div>
+    <div class="bar"><div class="bf" id="hpB" style="width:100%;background:#ff5544"></div></div>
+    <div class="lbl">ГОЛОД</div>
+    <div class="bar"><div class="bf" id="huB" style="width:100%;background:#ffaa22"></div></div>
+    <div class="lbl">ЖАЖДА</div>
+    <div class="bar"><div class="bf" id="thB" style="width:100%;background:#44aaff"></div></div>
+    <div class="lbl">ВЫНОСЛИВОСТЬ</div>
+    <div class="bar"><div class="bf" id="stB" style="width:100%;background:#44ddaa"></div></div>
+  </div>
+  <div class="panel" style="text-align:right">
+    <div class="lbl">ВРЕМЯ</div>
+    <div class="val" id="dtV" style="color:#f4a022">08:00</div>
+    <div class="lbl" style="margin-top:6px">ДЕНЬ</div>
+    <div class="val" id="dayV" style="color:#e8c970">1 / 3</div>
+    <div class="lbl" style="margin-top:6px">ВЫЖИТО</div>
+    <div class="val" id="tmV" style="color:#888">00:00</div>
+  </div>
+</div>
+
+<div id="obj">Найдите водоём — вы хотите пить!</div>
+<div id="ch"></div>
+<div id="msg"></div>
+<div id="mm"><canvas id="mc" width="120" height="120"></canvas></div>
+
+<div id="dead" class="screen">
+  <h2>ВЫ ПОГИБЛИ</h2>
+  <p id="dR">...</p>
+  <p id="dT" style="color:#f4a02288"></p>
+  <button class="btn" onclick="location.reload()">ИГРАТЬ СНОВА</button>
+</div>
+<div id="win" class="screen">
+  <h2>ПОБЕДА!</h2>
+  <p>3 дня в саванне — вы выжили!</p>
+  <p id="wT" style="color:#f4a022;margin-top:.5rem"></p>
+  <button class="btn" onclick="location.reload()">ИГРАТЬ СНОВА</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  АФРИКА  —  pure JS 3D billboard engine, no deps
+// ═══════════════════════════════════════════════════════
+const cv=document.getElementById('c');
+const ctx=cv.getContext('2d');
+let W=800,H=500;
+function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+resize(); window.addEventListener('resize',resize);
+
+const mc=document.getElementById('mc');
+const mx=mc.getContext('2d');
+
+// ── constants ──────────────────────────────────────────
+const FOV=Math.PI/2.2;
+const WORLD=200;
+const EYE=1.7;
+
+// ── world ──────────────────────────────────────────────
+function th(x,z){
+  return Math.sin(x*.025)*4+Math.cos(z*.032)*3+Math.sin(x*.07+z*.05)*1.5+Math.sin(x*.14)*.7+Math.cos(z*.11)*.8;
+}
+
+// ── player ─────────────────────────────────────────────
+let px=5,pz=35,yaw=Math.PI,pitch=0;
+let yawD=0,pitchD=0;
+const K={};
+let pLocked=false;
+let hp=100,hunger=100,thirst=100,stamina=100;
+let alive=true,started=false;
+let dayTime=8,dayCount=0;
+let startRT=0,gT=0;
+let inWater=false;
+let lastTD=0,lastHD=0,lastLD=0;
+let msgT=0,atkFlash=0;
+let dayPrev=8;
+
+// ── world objects ──────────────────────────────────────
+const TREES=[],ROCKS=[],WATER=[],ANIMALS=[];
+let VILLAGE={x:0,z:30};
+
+// ── seeded random for consistent world ─────────────────
+let _seed=42;
+function rand(){_seed=(_seed*1664525+1013904223)&0xffffffff;return(_seed>>>0)/0xffffffff;}
+
+// ── generate world ──────────────────────────────────────
+(function(){
+  // trees
+  for(let i=0;i<75;i++){
+    const x=(rand()-.5)*390,z=(rand()-.5)*390;
+    if(Math.hypot(x,z-30)<20)continue;
+    TREES.push({x,z,h:3.5+rand()*2.5,sp:2.8+rand()*2,r:1.5+rand()*1.2});
+  }
+  // rocks
+  for(let i=0;i<40;i++){
+    const x=(rand()-.5)*390,z=(rand()-.5)*390;
+    ROCKS.push({x,z,s:.5+rand()*1.8});
+  }
+  // water holes
+  WATER.push({x:-45,z:-55,r:9},{x:62,z:28,r:11},{x:-18,z:105,r:7});
+
+  // animals: lions
+  const lp=[[-35,20],[55,-15],[10,-60],[-55,50],[22,75]];
+  for(const[x,z]of lp) ANIMALS.push({type:'lion',x,z,ang:rand()*Math.PI*2,spd:2.5+rand()*1.5,state:'patrol',timer:0,atkCd:0,dead:false});
+  // elephants
+  const ep=[[-70,40],[-30,70],[80,50],[60,80]];
+  for(const[x,z]of ep) ANIMALS.push({type:'elephant',x,z,ang:rand()*Math.PI*2,spd:1.8,state:'wander',timer:0,dead:false});
+  // giraffes
+  const gp=[[40,20],[70,-30],[50,-65],[30,-90]];
+  for(const[x,z]of gp) ANIMALS.push({type:'giraffe',x,z,ang:rand()*Math.PI*2,spd:1.8,state:'wander',timer:0,dead:false});
+  // zebras
+  const zp=[[-50,-40],[-45,-50],[-55,-35],[-42,-45]];
+  for(const[x,z]of zp) ANIMALS.push({type:'zebra',x,z,ang:rand()*Math.PI*2,spd:3.2,state:'wander',timer:0,dead:false});
+})();
+
+// ── input ──────────────────────────────────────────────
+document.addEventListener('keydown',e=>{K[e.code]=true;if(e.code==='KeyE')hunt();});
+document.addEventListener('keyup',  e=>{K[e.code]=false;});
+cv.addEventListener('click',()=>{if(!pLocked&&alive&&started)cv.requestPointerLock();});
+document.addEventListener('pointerlockchange',()=>{pLocked=document.pointerLockElement===cv;});
+document.addEventListener('mousemove',e=>{if(!pLocked)return;yawD+=e.movementX*.0025;pitchD+=e.movementY*.0025;});
+
+document.getElementById('startBtn').addEventListener('click',()=>{
+  document.getElementById('start').style.display='none';
+  ['hud','ch','obj','mm'].forEach(id=>document.getElementById(id).style.display=id==='hud'?'flex':'block');
+  started=true; startRT=Date.now();
+  cv.requestPointerLock();
+  setTimeout(()=>showMsg('Добро пожаловать в саванну! Найдите водоём.'),800);
+});
+
+// ── messages ───────────────────────────────────────────
+function showMsg(t){const e=document.getElementById('msg');e.textContent=t;e.classList.add('show');msgT=3;}
+
+// ── hunt ───────────────────────────────────────────────
+function hunt(){
+  if(!alive||!started)return;
+  for(const a of ANIMALS){
+    if(a.type==='lion'||a.dead)continue;
+    if(Math.hypot(px-a.x,pz-a.z)<4){
+      a.dead=true; hunger=Math.min(100,hunger+45);
+      showMsg('🥩 Удачная охота! Голод восстановлен.');return;
+    }
+  }
+  showMsg('Нет животных рядом. Подойдите ближе (E).');
+}
+
+// ── projection ──────────────────────────────────────────
+function project(wx,wy,wz){
+  const dx=wx-px,dz=wz-pz;
+  const f=(W/2)/Math.tan(FOV/2);
+  const cx=Math.cos(-yaw)*dx-Math.sin(-yaw)*dz;
+  const cz=Math.sin(-yaw)*dx+Math.cos(-yaw)*dz;
+  if(cz<.3)return null;
+  const sx=W/2+(cx/cz)*f;
+  const gy=th(px,pz)+EYE;
+  const sy=H/2-((wy-gy)/cz)*f - pitch*f*.5;
+  return{sx,sy,sc:f/cz,dist:cz};
+}
+
+// ── draw shapes ────────────────────────────────────────
+function fog(dist){return Math.min(.95,dist/90);}
+
+function drawTree(p,h,sp){
+  if(!p)return;
+  const f=fog(p.dist);
+  ctx.globalAlpha=1-f*.88;
+  const tw=Math.max(2,sp*.18*p.sc),th_=Math.max(3,h*.9*p.sc);
+  const cx_=p.sx,by=p.sy;
+  // trunk
+  ctx.fillStyle=`rgb(${lerp(90,160,f)},${lerp(48,120,f)},${lerp(16,80,f)})`;
+  ctx.fillRect(cx_-tw/2,by-th_,tw,th_);
+  // canopy
+  const cw=Math.max(6,sp*.75*p.sc),ch=Math.max(3,sp*.22*p.sc);
+  ctx.fillStyle=`rgb(${lerp(74,180,f)},${lerp(112,160,f)},${lerp(32,100,f)})`;
+  ctx.beginPath();ctx.ellipse(cx_,by-th_,cw,ch,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=`rgb(${lerp(58,170,f)},${lerp(96,150,f)},${lerp(16,90,f)})`;
+  ctx.beginPath();ctx.ellipse(cx_,by-th_-ch*.5,cw*.7,ch*.55,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+function drawRock(p,s){
+  if(!p)return;
+  const f=fog(p.dist);
+  ctx.globalAlpha=1-f*.9;
+  const rs=Math.max(3,s*.8*p.sc);
+  ctx.fillStyle=`rgb(${lerp(138,180,f)},${lerp(122,160,f)},${lerp(106,145,f)})`;
+  ctx.beginPath();ctx.ellipse(p.sx,p.sy,rs,rs*.65,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=`rgba(255,255,255,${.15*(1-f)})`;
+  ctx.beginPath();ctx.ellipse(p.sx-rs*.2,p.sy-rs*.15,rs*.4,rs*.25,-.4,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+}
+
+function drawWater(p,r){
+  if(!p)return;
+  const f=fog(p.dist);
+  ctx.globalAlpha=(1-f*.9)*.9;
+  const rw=Math.max(8,r*1.2*p.sc),rh=Math.max(3,r*.3*p.sc);
+  // shore
+  ctx.fillStyle=`rgb(${lerp(136,180,f)},${lerp(170,180,f)},${lerp(68,150,f)})`;
+  ctx.beginPath();ctx.ellipse(p.sx,p.sy,rw*1.15,rh*1.3,0,0,Math.PI*2);ctx.fill();
+  // water
+  const g=ctx.createRadialGradient(p.sx,p.sy,0,p.sx,p.sy,rw);
+  g.addColorStop(0,`rgba(68,170,255,${.9*(1-f*.8)})`);
+  g.addColorStop(.7,`rgba(34,136,204,${.8*(1-f*.8)})`);
+  g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.ellipse(p.sx,p.sy,rw,rh,0,0,Math.PI*2);ctx.fill();
+  // shimmer
+  if(p.dist<30){
+    ctx.fillStyle=`rgba(255,255,255,${.15*(1-f)*Math.sin(gT*3+p.sx)})`;
+    ctx.beginPath();ctx.ellipse(p.sx,p.sy-rh*.2,rw*.5,rh*.2,0,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawAnimal(p,type){
+  if(!p)return;
+  const f=fog(p.dist);
+  ctx.globalAlpha=1-f*.9;
+  const sc=p.sc;
+
+  if(type==='lion'){
+    const w=Math.max(8,80*sc),h=Math.max(4,36*sc);
+    const r=lerp(200,180,f),g=lerp(136,160,f),b=lerp(42,120,f);
+    ctx.fillStyle=`rgb(${r},${g},${b})`;
+    ctx.fillRect(p.sx-w*.5,p.sy-h,w,h*.65);
+    // head
+    ctx.beginPath();ctx.arc(p.sx+w*.28,p.sy-h*.72,h*.38,0,Math.PI*2);
+    ctx.fillStyle=`rgb(${lerp(180,170,f)},${lerp(110,150,f)},${lerp(34,110,f)})`;ctx.fill();
+    // mane
+    ctx.beginPath();ctx.arc(p.sx+w*.25,p.sy-h*.72,h*.46,0,Math.PI*2);
+    ctx.fillStyle=`rgb(${lerp(139,160,f)},${lerp(94,140,f)},${lerp(34,110,f)})`;
+    ctx.globalAlpha=(1-f*.9)*.7;ctx.fill();ctx.globalAlpha=1-f*.9;
+    // legs
+    for(let i=0;i<4;i++){
+      const lx=p.sx-w*.3+i*w*.2;
+      ctx.fillStyle=`rgb(${r},${g},${b})`;
+      ctx.fillRect(lx,p.sy-h*.35,Math.max(2,w*.09),h*.38);
+    }
+    // eyes (if close)
+    if(p.dist<15){
+      ctx.fillStyle='#ff8800';
+      ctx.beginPath();ctx.arc(p.sx+w*.22,p.sy-h*.79,Math.max(1,h*.12),0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(p.sx+w*.34,p.sy-h*.79,Math.max(1,h*.12),0,Math.PI*2);ctx.fill();
+    }
+
+  } else if(type==='elephant'){
+    const w=Math.max(14,140*sc),h=Math.max(7,90*sc);
+    const v=lerp(136,170,f);
+    ctx.fillStyle=`rgb(${v},${v},${v})`;
+    // body
+    ctx.beginPath();ctx.ellipse(p.sx,p.sy-h*.55,w*.45,h*.42,0,0,Math.PI*2);ctx.fill();
+    // head
+    ctx.beginPath();ctx.ellipse(p.sx+w*.35,p.sy-h*.75,w*.22,h*.28,0,0,Math.PI*2);ctx.fill();
+    // trunk
+    ctx.lineWidth=Math.max(2,w*.05);ctx.strokeStyle=`rgb(${v},${v},${v})`;
+    ctx.beginPath();ctx.moveTo(p.sx+w*.5,p.sy-h*.65);ctx.quadraticCurveTo(p.sx+w*.62,p.sy-h*.3,p.sx+w*.5,p.sy-h*.1);ctx.stroke();
+    // legs
+    for(let i=0;i<4;i++){const lx=p.sx-w*.3+i*w*.2;ctx.fillRect(lx,p.sy-h*.22,Math.max(2,w*.12),h*.24);}
+    // ear
+    ctx.globalAlpha=(1-f*.9)*.7;
+    ctx.beginPath();ctx.ellipse(p.sx+w*.22,p.sy-h*.72,w*.18,h*.22,.3,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1-f*.9;
+
+  } else if(type==='giraffe'){
+    const w=Math.max(8,60*sc),h=Math.max(12,200*sc);
+    const r=lerp(212,180,f),g=lerp(160,160,f),b=lerp(68,130,f);
+    ctx.fillStyle=`rgb(${r},${g},${b})`;
+    // body
+    ctx.fillRect(p.sx-w*.35,p.sy-h*.45,w*.7,h*.32);
+    // neck
+    ctx.beginPath();ctx.moveTo(p.sx,p.sy-h*.45);ctx.lineTo(p.sx+w*.15,p.sy-h*.45);ctx.lineTo(p.sx+w*.1,p.sy-h*.92);ctx.lineTo(p.sx-w*.05,p.sy-h*.92);ctx.closePath();ctx.fill();
+    // head
+    ctx.fillRect(p.sx-w*.05,p.sy-h*.95,w*.35,h*.14);
+    // ossicones
+    ctx.fillStyle=`rgb(${lerp(122,160,f)},${lerp(74,140,f)},${lerp(16,100,f)})`;
+    ctx.fillRect(p.sx+w*.06,p.sy-h*.98,Math.max(1,w*.05),h*.07);
+    ctx.fillRect(p.sx+w*.18,p.sy-h*.98,Math.max(1,w*.05),h*.07);
+    // legs
+    ctx.fillStyle=`rgb(${r},${g},${b})`;
+    for(let i=0;i<4;i++){const lx=p.sx-w*.3+i*w*.2;ctx.fillRect(lx,p.sy-h*.13,Math.max(1,w*.08),h*.14);}
+    // spots
+    ctx.fillStyle=`rgb(${lerp(122,160,f)},${lerp(74,140,f)},${lerp(16,100,f)})`;
+    for(let i=0;i<5;i++){
+      ctx.beginPath();
+      ctx.arc(p.sx-w*.2+i*w*.1+Math.sin(i*2.1)*w*.15,p.sy-h*.35-Math.cos(i*1.7)*h*.08,Math.max(1,w*.06+i*.02),0,Math.PI*2);
+      ctx.fill();
+    }
+
+  } else if(type==='zebra'){
+    const w=Math.max(7,70*sc),h=Math.max(4,40*sc);
+    ctx.fillStyle=`rgb(${lerp(238,180,f)},${lerp(238,180,f)},${lerp(238,180,f)})`;
+    ctx.fillRect(p.sx-w*.45,p.sy-h*.85,w*.9,h*.65);
+    ctx.beginPath();ctx.ellipse(p.sx+w*.32,p.sy-h*.82,w*.2,h*.25,.2,0,Math.PI*2);ctx.fill();
+    // stripes
+    ctx.fillStyle=`rgb(${lerp(34,130,f)},${lerp(34,130,f)},${lerp(34,130,f)})`;
+    for(let i=0;i<5;i++){ctx.fillRect(p.sx-w*.35+i*w*.18,p.sy-h*.85,Math.max(1,w*.08),h*.65);}
+    // legs
+    ctx.fillStyle=`rgb(${lerp(238,180,f)},${lerp(238,180,f)},${lerp(238,180,f)})`;
+    for(let i=0;i<4;i++){const lx=p.sx-w*.3+i*w*.2;ctx.fillRect(lx,p.sy-h*.2,Math.max(1,w*.09),h*.22);}
+    ctx.fillStyle=`rgb(${lerp(34,130,f)},${lerp(34,130,f)},${lerp(34,130,f)})`;
+    for(let i=0;i<4;i++){const lx=p.sx-w*.3+i*w*.2;ctx.fillRect(lx,p.sy-h*.22,Math.max(1,w*.09),h*.06);}
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawVillage(p){
+  if(!p)return;
+  const f=fog(p.dist);
+  ctx.globalAlpha=1-f*.9;
+  const sc=p.sc;
+  const w=Math.max(10,100*sc),h=Math.max(6,60*sc);
+  // huts
+  for(let i=0;i<3;i++){
+    const ox=(i-1)*w*.55;
+    ctx.fillStyle=`rgb(${lerp(232,180,f)},${lerp(170,160,f)},${lerp(68,130,f)})`;
+    ctx.fillRect(p.sx+ox-w*.2,p.sy-h*.8,w*.4,h*.75);
+    ctx.fillStyle=`rgb(${lerp(139,170,f)},${lerp(69,140,f)},${lerp(19,100,f)})`;
+    ctx.beginPath();ctx.moveTo(p.sx+ox-w*.26,p.sy-h*.8);ctx.lineTo(p.sx+ox,p.sy-h*1.22);ctx.lineTo(p.sx+ox+w*.26,p.sy-h*.8);ctx.closePath();ctx.fill();
+  }
+  // fire glow
+  const fc=Math.sin(gT*7)*.5+.5;
+  const gr=ctx.createRadialGradient(p.sx,p.sy-h*.1,0,p.sx,p.sy-h*.1,w*.5);
+  gr.addColorStop(0,`rgba(255,${Math.floor(100+fc*100)},0,${.7*(1-f*.9)})`);
+  gr.addColorStop(1,'transparent');
+  ctx.fillStyle=gr;ctx.fillRect(p.sx-w*.5,p.sy-h*.5,w,h*.5);
+  ctx.globalAlpha=1;
+}
+
+function lerp(a,b,t){return a+(b-a)*t;}
+
+// ── sky & ground ────────────────────────────────────────
+function getSkyColors(){
+  const t=dayTime/24;
+  if(t<.21) return{top:'#020308',bot:'#03040f',sun:'#334466'};
+  if(t<.29){const f=(t-.21)/.08;return{top:lerpc('#020308','#1a1050',f),bot:lerpc('#03040f','#d46020',f),sun:'#ff8844'};}
+  if(t<.5) {const f=(t-.29)/.21;return{top:lerpc('#1a1050','#2244aa',f),bot:lerpc('#d46020','#88aadd',f),sun:'#ffffaa'};}
+  if(t<.72){const f=(t-.5)/.22;return{top:lerpc('#2244aa','#882210',f),bot:lerpc('#88aadd','#c46010',f),sun:'#ff5500'};}
+  if(t<.87){const f=(t-.72)/.15;return{top:lerpc('#882210','#020308',f),bot:lerpc('#c46010','#03040f',f),sun:'#ff2200'};}
+  return{top:'#020308',bot:'#03040f',sun:'#334466'};
+}
+function lerpc(a,b,t){
+  const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);
+  const r=Math.round(lerp((pa>>16)&255,(pb>>16)&255,t));
+  const g=Math.round(lerp((pa>>8)&255,(pb>>8)&255,t));
+  const bl=Math.round(lerp(pa&255,pb&255,t));
+  return`#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${bl.toString(16).padStart(2,'0')}`;
+}
+
+function drawBackground(){
+  const sk=getSkyColors();
+  const HY=Math.max(H*.2,Math.min(H*.85,H*.5-pitch*W*.5));
+
+  // Sky
+  const sg=ctx.createLinearGradient(0,0,0,HY);
+  sg.addColorStop(0,sk.top); sg.addColorStop(1,sk.bot);
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,HY);
+
+  // Sun/Moon
+  const sAng=(dayTime/24-.25)*Math.PI*2;
+  const sx2=W*.5+Math.cos(sAng)*W*.38;
+  const sy2=HY*.5+Math.sin(sAng+Math.PI)*(HY*.65);
+  if(sy2>0&&sy2<HY+10){
+    const isNight=dayTime<5||dayTime>21;
+    if(!isNight){
+      const sg2=ctx.createRadialGradient(sx2,sy2,0,sx2,sy2,45);
+      sg2.addColorStop(0,sk.sun+'ff'); sg2.addColorStop(.3,sk.sun+'aa'); sg2.addColorStop(1,'transparent');
+      ctx.fillStyle=sg2; ctx.fillRect(0,0,W,HY);
+    } else {
+      ctx.fillStyle='#ccddff88';
+      ctx.beginPath();ctx.arc(sx2,sy2,8,0,Math.PI*2);ctx.fill();
+    }
+  }
+
+  // Stars at night
+  if(dayTime<5.5||dayTime>20.5){
+    const nf=dayTime<5?1:(dayTime<5.5?(5.5-dayTime)/.5:(dayTime>21?(dayTime-21)/1.5:1));
+    ctx.globalAlpha=nf*.8;
+    for(let i=0;i<120;i++){
+      const sx3=(i*7777+3333)%W, sy3=(i*3333+1111)%HY;
+      const sz=.5+((i*1234567)%100)/200;
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(sx3,sy3,sz,sz);
+    }
+    ctx.globalAlpha=1;
+  }
+
+  // Ground gradient
+  const gg=ctx.createLinearGradient(0,HY,0,H);
+  const isNight=dayTime<5||dayTime>21;
+  if(isNight){
+    gg.addColorStop(0,'#1a1208'); gg.addColorStop(.4,'#140e06'); gg.addColorStop(1,'#0a0704');
+  } else if(dayTime<8||dayTime>18){
+    gg.addColorStop(0,'#b07030'); gg.addColorStop(.3,'#9a5e20'); gg.addColorStop(1,'#5a3610');
+  } else {
+    gg.addColorStop(0,'#c4a040'); gg.addColorStop(.3,'#b07a25'); gg.addColorStop(1,'#6a4210');
+  }
+  ctx.fillStyle=gg; ctx.fillRect(0,HY,W,H-HY);
+
+  // Ground texture lines
+  ctx.globalAlpha=.06;
+  ctx.strokeStyle='#000';
+  ctx.lineWidth=1;
+  for(let i=0;i<20;i++){
+    const y=HY+(H-HY)*Math.pow(i/20,2);
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+
+  // Horizon haze
+  const hz=ctx.createLinearGradient(0,HY-20,0,HY+30);
+  hz.addColorStop(0,'transparent'); hz.addColorStop(.5,isNight?'rgba(0,0,10,.5)':'rgba(200,160,60,.3)'); hz.addColorStop(1,'transparent');
+  ctx.fillStyle=hz; ctx.fillRect(0,HY-20,W,50);
+
+  // Night darkness overlay
+  if(isNight){
+    ctx.fillStyle='rgba(0,0,20,.55)';
+    ctx.fillRect(0,0,W,H);
+  }
+}
+
+// ── day/night update ────────────────────────────────────
+function updateDayNight(dt){
+  dayPrev=dayTime;
+  dayTime=(dayTime+dt*2/60)%24;
+  if(dayPrev>23.5&&dayTime<.5){dayCount++;if(dayCount>=3)triggerWin();}
+}
+
+// ── player movement ────────────────────────────────────
+function updatePlayer(dt){
+  if(!alive||!pLocked)return;
+  yaw=(yaw+yawD)%(Math.PI*2); yawD=0;
+  pitch=Math.max(-.5,Math.min(.4,pitch+pitchD)); pitchD=0;
+
+  const run=(K['ShiftLeft']||K['ShiftRight'])&&stamina>0;
+  const spd=run?8.5:4.5;
+  let dx=0,dz=0;
+  if(K['KeyW']||K['ArrowUp'])   {dx+=Math.sin(yaw)*spd*dt;dz+=Math.cos(yaw)*spd*dt;}
+  if(K['KeyS']||K['ArrowDown']) {dx-=Math.sin(yaw)*spd*dt;dz-=Math.cos(yaw)*spd*dt;}
+  if(K['KeyA']||K['ArrowLeft']) {dx-=Math.cos(yaw)*spd*dt;dz+=Math.sin(yaw)*spd*dt;}
+  if(K['KeyD']||K['ArrowRight']){dx+=Math.cos(yaw)*spd*dt;dz-=Math.sin(yaw)*spd*dt;}
+
+  let nx=Math.max(-198,Math.min(198,px+dx)),nz=Math.max(-198,Math.min(198,pz+dz));
+  // tree collision
+  for(const t of TREES){if(Math.hypot(nx-t.x,nz-t.z)<t.r+.4){nx=px;nz=pz;break;}}
+  for(const r of ROCKS){if(Math.hypot(nx-r.x,nz-r.z)<r.s+.3){nx=px;nz=pz;break;}}
+  px=nx; pz=nz;
+
+  if(run&&(dx||dz)) stamina=Math.max(0,stamina-dt*22); else stamina=Math.min(100,stamina+dt*10);
+
+  inWater=false;
+  for(const w of WATER){
+    if(Math.hypot(px-w.x,pz-w.z)<w.r){inWater=true;thirst=Math.min(100,thirst+dt*40);if(thirst>99)showMsg('💧 Жажда утолена!');break;}
+  }
+  if(Math.hypot(px-VILLAGE.x,pz-VILLAGE.z)<22) hp=Math.min(100,hp+dt*3);
+}
+
+// ── survival ───────────────────────────────────────────
+function updateSurvival(dt){
+  if(!inWater) thirst=Math.max(0,thirst-dt*.14);
+  hunger=Math.max(0,hunger-dt*.055);
+  if(thirst<=0&&gT-lastTD>2.5){hp=Math.max(0,hp-4);lastTD=gT;showMsg('⚠ Умираете от жажды!');}
+  if(hunger<=0&&gT-lastHD>4){hp=Math.max(0,hp-2);lastHD=gT;showMsg('⚠ Голод истощает вас!');}
+
+  for(const a of ANIMALS){
+    if(a.type!=='lion'||a.dead)continue;
+    a.atkCd=Math.max(0,a.atkCd-dt);
+    if(Math.hypot(px-a.x,pz-a.z)<1.8&&a.atkCd<=0){
+      hp=Math.max(0,hp-20);a.atkCd=2;atkFlash=.4;showMsg('🦁 ЛЕВ АТАКУЕТ! БЕГИТЕ!');
+    }
+  }
+  if(hp<=0) triggerDeath();
+
+  // objectives
+  const objEl=document.getElementById('obj');
+  if(thirst<30) objEl.textContent='💧 ХОТИТЕ ПИТЬ — ищите водоём (синий на карте)';
+  else if(hunger<30) objEl.textContent='🥩 ГОЛОДНЫ — подойдите к животному и нажмите E';
+  else objEl.textContent=`🌅 Выживите 3 дня (сейчас день ${dayCount+1})`;
+}
+
+// ── animal AI ──────────────────────────────────────────
+function updateAnimals(dt){
+  const isNight=dayTime<5||dayTime>21;
+  for(const a of ANIMALS){
+    if(a.dead)continue;
+    const d=Math.hypot(px-a.x,pz-a.z);
+    if(a.type==='lion'){
+      const alert=isNight?40:22;
+      if(d<alert)a.state='chase'; else if(d>alert*2.2)a.state='patrol';
+      if(a.state==='chase'){
+        const ang=Math.atan2(px-a.x,pz-a.z);
+        a.ang=ang;
+        const nx=a.x+Math.sin(ang)*a.spd*dt,nz=a.z+Math.cos(ang)*a.spd*dt;
+        if(Math.abs(nx)<198)a.x=nx; if(Math.abs(nz)<198)a.z=nz;
+      } else {
+        a.timer-=dt;if(a.timer<=0){a.ang+=(Math.random()-.5)*2;a.timer=2+Math.random()*3;}
+        const nx=a.x+Math.sin(a.ang)*1.5*dt,nz=a.z+Math.cos(a.ang)*1.5*dt;
+        if(Math.abs(nx)<198)a.x=nx; else a.ang+=Math.PI;
+        if(Math.abs(nz)<198)a.z=nz; else a.ang+=Math.PI;
+      }
+    } else {
+      if(d<8&&a.type!=='elephant'){a.ang=Math.atan2(a.x-px,a.z-pz);a.timer=2;}
+      a.timer-=dt;if(a.timer<=0){a.ang+=(Math.random()-.5)*1.2;a.timer=3+Math.random()*5;}
+      const nx=a.x+Math.sin(a.ang)*a.spd*dt,nz=a.z+Math.cos(a.ang)*a.spd*dt;
+      if(Math.abs(nx)<198)a.x=nx; else a.ang+=Math.PI;
+      if(Math.abs(nz)<198)a.z=nz; else a.ang+=Math.PI;
+    }
+  }
+}
+
+// ── minimap ────────────────────────────────────────────
+function drawMinimap(){
+  const S=120,sc=S/400,ox=S/2,oz=S/2;
+  mx.fillStyle='#060606';mx.fillRect(0,0,S,S);
+  mx.fillStyle='#2288cc33';
+  for(const w of WATER){mx.beginPath();mx.arc(w.x*sc+ox,w.z*sc+oz,w.r*sc,0,Math.PI*2);mx.fill();}
+  mx.fillStyle='#e8aa4488';mx.fillRect(VILLAGE.x*sc+ox-4,VILLAGE.z*sc+oz-4,8,8);
+  mx.fillStyle='#3a6a10';
+  for(const t of TREES)mx.fillRect(t.x*sc+ox-1,t.z*sc+oz-1,2,2);
+  for(const a of ANIMALS){
+    if(a.dead)continue;
+    mx.fillStyle=a.type==='lion'?'#ff4444':'#88aa44';
+    mx.beginPath();mx.arc(a.x*sc+ox,a.z*sc+oz,2,0,Math.PI*2);mx.fill();
+  }
+  mx.fillStyle='#fff';mx.beginPath();mx.arc(px*sc+ox,pz*sc+oz,3,0,Math.PI*2);mx.fill();
+  mx.strokeStyle='#fff9';mx.lineWidth=1;
+  mx.beginPath();mx.moveTo(px*sc+ox,pz*sc+oz);mx.lineTo((px+Math.sin(yaw)*12)*sc+ox,(pz+Math.cos(yaw)*12)*sc+oz);mx.stroke();
+  mx.strokeStyle='#f4a02222';mx.lineWidth=1;mx.strokeRect(0,0,S,S);
+}
+
+// ── HUD ────────────────────────────────────────────────
+function updateHUD(){
+  document.getElementById('hpB').style.width=Math.max(0,hp)+'%';
+  document.getElementById('huB').style.width=Math.max(0,hunger)+'%';
+  document.getElementById('thB').style.width=Math.max(0,thirst)+'%';
+  document.getElementById('stB').style.width=Math.max(0,stamina)+'%';
+  const h=Math.floor(dayTime),m=Math.floor((dayTime%1)*60);
+  document.getElementById('dtV').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  document.getElementById('dayV').textContent=`${dayCount+1} / 3`;
+  if(alive&&started){
+    const e=Math.floor((Date.now()-startRT)/1000);
+    document.getElementById('tmV').textContent=`${String(Math.floor(e/60)).padStart(2,'0')}:${String(e%60).padStart(2,'0')}`;
+  }
+}
+
+// ── death/win ──────────────────────────────────────────
+function triggerDeath(){
+  alive=false;document.exitPointerLock();
+  const e=Math.floor((Date.now()-startRT)/1000);
+  document.getElementById('dR').textContent=thirst<=0?'Жажда убила вас...':hunger<=0?'Голод истощил вас...':'Лев разорвал вас в саванне...';
+  document.getElementById('dT').textContent=`Выжили: ${Math.floor(e/60)}м ${e%60}с | День ${dayCount+1}`;
+  document.getElementById('dead').style.display='flex';
+}
+function triggerWin(){
+  alive=false;document.exitPointerLock();
+  const e=Math.floor((Date.now()-startRT)/1000);
+  document.getElementById('wT').textContent=`Время выживания: ${Math.floor(e/60)} мин ${e%60} сек`;
+  document.getElementById('win').style.display='flex';
+}
+
+// ── main loop ──────────────────────────────────────────
+let last=performance.now();
+
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min((now-last)/1000,.05); last=now;
+  if(started&&alive){gT+=dt;}
+
+  if(started){updateDayNight(dt);updatePlayer(dt);}
+  if(started&&alive){updateSurvival(dt);updateAnimals(dt);}
+
+  // ── render ───
+  drawBackground();
+
+  // Collect visible objects and sort by distance
+  const objs=[];
+
+  for(const t of TREES){
+    const gy=th(t.x,t.z);
+    const p=project(t.x,gy+t.h*.5,t.z);
+    if(p&&p.dist<110&&p.dist>.3&&p.sx>-150&&p.sx<W+150)objs.push({type:'tree',p,data:t});
+  }
+  for(const r of ROCKS){
+    const p=project(r.x,th(r.x,r.z)+r.s*.4,r.z);
+    if(p&&p.dist<80&&p.sx>-50&&p.sx<W+50)objs.push({type:'rock',p,data:r});
+  }
+  for(const w of WATER){
+    const p=project(w.x,th(w.x,w.z)+.15,w.z);
+    if(p&&p.dist<100&&p.sx>-200&&p.sx<W+200)objs.push({type:'water',p,data:w});
+  }
+  // village
+  {const p=project(VILLAGE.x,th(VILLAGE.x,VILLAGE.z)+2,VILLAGE.z);if(p&&p.dist<120)objs.push({type:'village',p});}
+  // animals
+  for(const a of ANIMALS){
+    if(a.dead)continue;
+    const gy=th(a.x,a.z);
+    const h2=a.type==='giraffe'?5:a.type==='elephant'?4.5:2;
+    const p=project(a.x,gy+h2*.5,a.z);
+    if(p&&p.dist<90&&p.dist>.2&&p.sx>-200&&p.sx<W+200)objs.push({type:'animal',p,data:a});
+  }
+
+  // Sort far to near
+  objs.sort((a,b)=>b.p.dist-a.p.dist);
+
+  for(const o of objs){
+    if(o.type==='tree')    drawTree(o.p,o.data.h,o.data.sp);
+    else if(o.type==='rock')   drawRock(o.p,o.data.s);
+    else if(o.type==='water')  drawWater(o.p,o.data.r);
+    else if(o.type==='village')drawVillage(o.p);
+    else if(o.type==='animal') drawAnimal(o.p,o.data.type);
+  }
+
+  // Lion warning indicators (edge of screen)
+  for(const a of ANIMALS){
+    if(a.type!=='lion'||a.dead)continue;
+    const d=Math.hypot(px-a.x,pz-a.z);
+    if(d<30){
+      const ang=Math.atan2(a.x-px,a.z-pz)-yaw;
+      const edgeX=W/2+Math.sin(ang)*(W*.45);
+      const edgeY=H/2-Math.cos(ang)*(H*.35);
+      const alpha=Math.max(0,1-d/30)*(Math.sin(gT*5)*.5+.5);
+      ctx.globalAlpha=alpha*.8;
+      ctx.fillStyle='#ff3300';
+      ctx.beginPath();ctx.arc(Math.max(20,Math.min(W-20,edgeX)),Math.max(20,Math.min(H-20,edgeY)),8,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+    }
+  }
+
+  // Attack flash
+  if(atkFlash>0){
+    atkFlash-=dt;
+    ctx.fillStyle=`rgba(255,0,0,${Math.min(.4,atkFlash)})`;
+    ctx.fillRect(0,0,W,H);
+  }
+
+  // Vignette
+  const vig=ctx.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.85);
+  vig.addColorStop(0,'transparent');vig.addColorStop(1,'rgba(0,0,0,.45)');
+  ctx.fillStyle=vig;ctx.fillRect(0,0,W,H);
+
+  // Msg
+  if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').classList.remove('show');}
+
+  if(started){updateHUD();drawMinimap();}
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
